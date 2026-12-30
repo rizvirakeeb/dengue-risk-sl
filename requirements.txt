@@ -1,0 +1,11 @@
+pandas>=2.0
+numpy
+requests
+scikit-learn==1.9.1
+matplotlib
+joblib
+jupyterlab
+fastapi
+uvicorn
+httpx
+pytest
