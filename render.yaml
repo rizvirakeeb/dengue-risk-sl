@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: dengue-risk-api
-    runtime: docker
-    plan: free
-    healthCheckPath: /health
-    envVars:
-      - key: ALLOWED_ORIGINS
-        sync: false   # set to your front end's address once it is deployed

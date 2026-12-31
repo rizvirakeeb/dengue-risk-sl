@@ -16,6 +16,7 @@ import pandas as pd
 import sklearn
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,6 +94,11 @@ def count(value) -> int | None:
 
 
 # ---------- Endpoints ----------
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "model": INFO["model"], "latest_data_week": LATEST.date()}

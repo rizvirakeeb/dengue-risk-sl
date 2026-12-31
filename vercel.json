@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "api/main.py": {
+      "excludeFiles": "{data/raw/**,data/processed/dengue_clean.csv,notebooks/**,scripts/**,tests/**,web/**}"
+    }
+  }
+}

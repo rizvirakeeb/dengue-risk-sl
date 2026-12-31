@@ -51,7 +51,7 @@ Output: `data/processed/sri_lanka_dengue_weather.csv`
 `notebooks/dengue_risk_model.ipynb` predicts whether next week's cases in a district will be High (above that district's 2010–2022 75th percentile). Features are in `src/features.py`.
 
 ```bash
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/jupyter lab notebooks/dengue_risk_model.ipynb
 ```
 
@@ -84,7 +84,7 @@ The model assumes this week's count is available when predicting. Official repor
 | `GET /history/{district}?weeks=104` | Weekly cases and weather for charts |
 | `POST /predict` | Risk from figures you type in |
 
-Past weeks are limited to 28 Dec 2024 onwards, because the model was trained on earlier ones. The `Dockerfile` and `render.yaml` are for deploying on Render. Set `ALLOWED_ORIGINS` to the front end's address.
+Past weeks are limited to 28 Dec 2024 onwards, because the model was trained on earlier ones. The API deploys on Vercel using `pyproject.toml` (packages) and `vercel.json` (settings). Set `ALLOWED_ORIGINS` to the front end's address.
 
 ## Sources
 

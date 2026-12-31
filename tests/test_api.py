@@ -12,6 +12,10 @@ def test_health():
     assert client.get("/health").json()["status"] == "ok"
 
 
+def test_home_opens_the_docs():
+    assert client.get("/", follow_redirects=False).headers["location"] == "/docs"
+
+
 def test_all_districts_have_a_prediction():
     body = client.get("/predictions").json()
     assert len(body["predictions"]) == 25
