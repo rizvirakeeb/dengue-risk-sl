@@ -1,5 +1,7 @@
 # Sri Lanka dengue + weather dataset
 
+**Live app:** https://dengue-risk-sl-vpru.vercel.app · **API:** https://dengue-risk-sl.vercel.app/docs · **Dataset:** [Kaggle](https://www.kaggle.com/datasets/rakeebrizvi/sri-lanka-weekly-dengue-and-weather-20062026)
+
 Weekly dengue cases and weather for the 25 districts of Sri Lanka, 23 Dec 2006 to 13 Sep 2026.
 
 ## Build it
