@@ -79,14 +79,29 @@ The model assumes this week's count is available when predicting. Official repor
 | `GET /health` | Status and latest data week |
 | `GET /model` | Model name, cutoff and test scores |
 | `GET /districts` | Districts and their High limits |
-| `GET /predictions` | Next week's risk for all 25 districts |
+| `GET /predictions?week=2026-06-03` | Risk for all 25 districts, with real outcomes for past weeks |
 | `GET /predictions/{district}?week=2026-06-03` | One district, with main reasons and the real outcome if known |
 | `GET /history/{district}?weeks=104` | Weekly cases and weather for charts |
 | `POST /predict` | Risk from figures you type in |
 
-Past weeks are limited to 28 Dec 2024 onwards, because the model was trained on earlier ones. The API deploys on Vercel using `pyproject.toml` (packages) and `vercel.json` (settings). Set `ALLOWED_ORIGINS` to the front end's address.
+Past weeks are limited to 28 Dec 2024 onwards, because the model was trained on earlier ones. The API deploys on Vercel using `pyproject.toml` (packages) and `vercel.json` (settings).
+
+Live API: https://dengue-risk-sl.vercel.app/docs
+
+## Front end
+
+A Next.js app in `web/`. It passes `/api/...` requests on to the live API; set `API_URL` to use a different one.
+
+```bash
+cd web
+npm install
+npm run dev   # then open http://localhost:3000
+```
+
+On Vercel it is a second project with **Root Directory** set to `web`.
 
 ## Sources
 
 - Dengue: Weekly Epidemiological Reports, Epidemiology Unit, Ministry of Health, Sri Lanka, obtained through the [denguedatahub](https://github.com/thiyangt/denguedatahub) R package (GPL-3), commit `6fd04ff`.
+- Map: [svg-maps](https://github.com/VictorCazanave/svg-maps/tree/master/packages/sri-lanka) (CC BY 4.0), recoloured.
 - Weather: [NASA POWER](https://power.larc.nasa.gov/) daily API.

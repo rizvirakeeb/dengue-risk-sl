@@ -38,7 +38,8 @@ DATA = add_features(
     pd.read_csv(ROOT / "data/processed/sri_lanka_dengue_weather.csv", parse_dates=["week_start"]),
     LIMITS,
 )
-LATEST = DATA["week_start"].max()
+WEEKS = DATA["week_start"].drop_duplicates().sort_values().reset_index(drop=True)
+LATEST = WEEKS.iloc[-1]
 # The model was trained on 2010-2024, so only later weeks are a fair demonstration.
 FIRST_UNSEEN = pd.Timestamp("2024-12-28")
 WEEK = pd.Timedelta(days=7)
@@ -67,6 +68,25 @@ def find_district(name: str) -> str:
     if name.strip().lower() not in matches:
         raise HTTPException(404, f"Unknown district '{name}'. See /districts.")
     return matches[name.strip().lower()]
+
+
+def find_week(week: date | None) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """The reporting week containing `week`, and the week after it (the one we predict)."""
+    day = pd.Timestamp(week) if week else LATEST
+    if not FIRST_UNSEEN <= day < LATEST + WEEK:
+        raise HTTPException(422, f"Choose a date from {FIRST_UNSEEN.date()} to {(LATEST + WEEK).date() - pd.Timedelta(days=1)}.")
+    position = int(WEEKS.searchsorted(day, side="right")) - 1
+    based_on = WEEKS[position]
+    return based_on, WEEKS[position + 1] if position + 1 < len(WEEKS) else based_on + WEEK
+
+
+def actual_result(district: str, week_start: pd.Timestamp) -> dict | None:
+    """What really happened, if that week is in the data."""
+    row = DATA[(DATA["district"] == district) & (DATA["week_start"] == week_start)]
+    if row.empty or row["cases"].isna().all():
+        return None
+    cases = int(row["cases"].iloc[0])
+    return {"cases": cases, "risk": "High" if cases > LIMITS[district] else "Low"}
 
 
 def predict(rows: pd.DataFrame) -> np.ndarray:
@@ -114,42 +134,35 @@ def districts():
     return [{"district": d, "high_limit": limit} for d, limit in LIMITS.items()]
 
 
+WeekQuery = Annotated[date | None, Query(description="Any date from 28 Dec 2024. Default: latest week.")]
+
+
 @app.get("/predictions")
-def latest_predictions():
-    """Next week's risk for every district, highest first."""
-    rows = DATA[DATA["week_start"] == LATEST].dropna(subset=FEATURES)
-    result = [{"district": d, "risk": label(p), "probability": round(float(p), 3), "cases": count(c)}
+def all_predictions(week: WeekQuery = None):
+    """Risk for every district in the week after `week`, highest first."""
+    based_on, predicted = find_week(week)
+    rows = DATA[DATA["week_start"] == based_on].dropna(subset=FEATURES)
+    result = [{"district": d, "risk": label(p), "probability": round(float(p), 3), "cases": count(c),
+               "actual": actual_result(d, predicted)}
               for d, p, c in zip(rows["district"], predict(rows), rows["cases"])]
-    return {"based_on_week": LATEST.date(), "predicted_week": (LATEST + WEEK).date(),
+    return {"based_on_week": based_on.date(), "predicted_week": predicted.date(),
             "predictions": sorted(result, key=lambda r: -r["probability"])}
 
 
 @app.get("/predictions/{district}")
-def district_prediction(district: str, week: Annotated[
-        date | None, Query(description="Any date from 28 Dec 2024. Default: latest week.")] = None):
-    """Predict the week after `week`, with the main reasons and the real outcome if known."""
+def district_prediction(district: str, week: WeekQuery = None):
+    """Risk in the week after `week`, with the main reasons and the real outcome if known."""
     name = find_district(district)
-    series = DATA[DATA["district"] == name].sort_values("week_start").reset_index(drop=True)
-    day = pd.Timestamp(week) if week else LATEST
-    if not FIRST_UNSEEN <= day < LATEST + WEEK:
-        raise HTTPException(422, f"Choose a date from {FIRST_UNSEEN.date()} to {(LATEST + WEEK).date() - pd.Timedelta(days=1)}.")
-    position = int(series["week_start"].searchsorted(day, side="right")) - 1
-    row = series.iloc[[position]]
+    based_on, predicted = find_week(week)
+    row = DATA[(DATA["district"] == name) & (DATA["week_start"] == based_on)]
     if row[FEATURES].isna().any(axis=None):
         raise HTTPException(422, "Not enough recent data for this week.")
-
     probability = float(predict(row)[0])
-    actual = None
-    if position + 1 < len(series) and pd.notna(series.loc[position + 1, "cases"]):
-        cases = int(series.loc[position + 1, "cases"])
-        actual = {"cases": cases, "risk": "High" if cases > LIMITS[name] else "Low"}
-    based_on = row["week_start"].iloc[0]
-    next_week = series.loc[position + 1, "week_start"] if position + 1 < len(series) else based_on + WEEK
     return {
-        "district": name, "based_on_week": based_on.date(), "predicted_week": next_week.date(),
+        "district": name, "based_on_week": based_on.date(), "predicted_week": predicted.date(),
         "risk": label(probability), "probability": round(probability, 3), "cutoff": round(CUTOFF, 3),
         "cases_this_week": count(row["cases"].iloc[0]), "high_limit": float(LIMITS[name]),
-        "reasons": explain(row, probability), "actual": actual,
+        "reasons": explain(row, probability), "actual": actual_result(name, predicted),
     }
 
 

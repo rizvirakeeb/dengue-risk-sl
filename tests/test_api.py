@@ -34,6 +34,14 @@ def test_past_week_returns_real_outcome():
     assert body["actual"] == {"cases": 889, "risk": "High"}
 
 
+def test_every_past_week_covers_all_districts():
+    weeks = sorted(w for w in DATA["week_start"].unique() if w >= pd.Timestamp("2024-12-28"))
+    for week in weeks:
+        body = client.get("/predictions", params={"week": str(pd.Timestamp(week).date())}).json()
+        assert len(body["predictions"]) == 25
+        assert body["based_on_week"] == str(pd.Timestamp(week).date())
+
+
 def test_typed_in_figures_match_stored_week():
     rows = DATA[(DATA["district"] == "Galle") & (DATA["week_start"] <= "2025-06-07")].tail(4)
     last = rows.iloc[-1]
